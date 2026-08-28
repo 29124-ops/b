@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BB Organic - ระบบขายหน้าร้าน POS & Dashboard จัดการสต็อก</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+</head>
+<body>
+
+  <!-- Top App Navigation Header -->
+  <header class="app-header">
+    <div class="brand-container">
+      <div class="brand-logo">🌿</div>
+      <div class="brand-text">
+        <h1>BB Organic <span>POS</span></h1>
+        <span class="brand-badge">ระบบจัดการร้านค้า & จุดขาย</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab-btn active" data-tab="pos" id="tab-pos-btn">
+        🛒 จุดขาย (POS)
+      </button>
+      <button class="nav-tab-btn" data-tab="dashboard" id="tab-dashboard-btn">
+        📊 แดชบอร์ด & กำไร
+      </button>
+      <button class="nav-tab-btn" data-tab="inventory" id="tab-inventory-btn">
+        📦 จัดการสต็อกสินค้า <span class="badge-counter" id="low-stock-badge" style="display:none;">0</span>
+      </button>
+      <button class="nav-tab-btn" data-tab="history" id="tab-history-btn">
+        🧾 ประวัติการขาย
+      </button>
+    </nav>
+
+    <!-- Header Meta (Clock & Status) -->
+    <div class="header-meta">
+      <button class="btn-add-primary" onclick="openAddProductModal()" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">
+        ➕ เพิ่มสินค้าใหม่
+      </button>
+      <div class="time-badge">
+        <span class="status-dot"></span>
+        <span id="live-clock">--:--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- App Main Content Area -->
+  <main class="app-body">
+
+    <!-- ========================================================
+         TAB 1: POS / CASHIER POINT OF SALE
+         ======================================================== -->
+    <section class="tab-view active" id="view-pos">
+      <div class="pos-layout">
+        
+        <!-- Left Area: Search, Categories, Products Grid -->
+        <div class="pos-products-area">
+          
+          <!-- Search & Category Filters -->
+          <div class="pos-filter-bar">
+            <div class="search-input-wrapper">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="pos-search-input" class="search-input" placeholder="ค้นหาชื่อสินค้า, รหัสบาร์โค้ด (เช่น ORG-001 หรือ มะเขือเทศ)..." autocomplete="off">
+            </div>
+
+            <div class="category-pills" id="pos-category-pills">
+              <button class="category-pill active" data-category="ทั้งหมด">ทั้งหมด (All)</button>
+              <button class="category-pill" data-category="ผักอินทรีย์">ผักอินทรีย์</button>
+              <button class="category-pill" data-category="ผลไม้ปลอดสาร">ผลไม้ปลอดสาร</button>
+              <button class="category-pill" data-category="เครื่องดื่ม & สุขภาพ">เครื่องดื่ม & สุขภาพ</button>
+              <button class="category-pill" data-category="ไข่และผลิตภัณฑ์นม">ไข่และผลิตภัณฑ์นม</button>
+            </div>
+          </div>
+
+          <!-- Product Cards Grid -->
+          <div class="products-grid-scroll">
+            <div class="products-grid" id="pos-products-grid">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Area: Cart Panel -->
+        <aside class="pos-cart-panel">
+          <div class="cart-header">
+            <div class="cart-title-wrap">
+              <h2>🛒 ตะกร้าสินค้า</h2>
+              <span class="cart-count-badge" id="cart-total-qty-badge">0 รายการ</span>
+            </div>
+            <button class="cart-clear-btn" id="btn-clear-cart" onclick="clearCart()">
+              🗑️ ล้างตะกร้า
+            </button>
+          </div>
+
+          <!-- Cart Items List -->
+          <div class="cart-items-scroll" id="cart-items-list">
+            <!-- Empty state or Cart Items rendered dynamically -->
+          </div>
+
+          <!-- Cart Summary & Checkout -->
+          <div class="cart-footer">
+            <div class="cart-summary-line">
+              <span>ยอดรวมสินค้า (Subtotal)</span>
+              <span id="cart-subtotal">฿0.00</span>
+            </div>
+            <div class="cart-summary-line">
+              <span>ส่วนลด (Discount)</span>
+              <span id="cart-discount-text">฿0.00</span>
+            </div>
+            <div class="cart-summary-line">
+              <span>ภาษีมูลค่าเพิ่ม VAT (0%)</span>
+              <span id="cart-vat-text">฿0.00</span>
+            </div>
+            <div class="cart-summary-line grand-total">
+              <span>ยอดชำระทั้งสิ้น</span>
+              <span class="total-num" id="cart-grand-total">฿0.00</span>
+            </div>
+
+            <button class="checkout-action-btn" id="btn-checkout" onclick="openCheckoutModal()" disabled>
+              💵 ชำระเงิน (Checkout)
+            </button>
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+
+    <!-- ========================================================
+         TAB 2: DASHBOARD & PROFIT ANALYTICS
+         ======================================================== -->
+    <section class="tab-view" id="view-dashboard">
+      <div class="dashboard-layout">
+        
+        <div class="dashboard-header">
+          <div>
+            <h2>📊 แดชบอร์ดสรุปยอดขาย ต้นทุน และกำไร</h2>
+            <p>วิเคราะห์ภาพรวมผลประกอบการแบบ Real-time และสินค้าขายดี</p>
+          </div>
+          <button class="btn-icon-action" onclick="loadDashboardData()" style="padding: 0.6rem 1rem;">
+            🔄 รีเฟรชข้อมูล
+          </button>
+        </div>
+
+        <!-- 5 KPI Cards -->
+        <div class="kpi-grid">
+          
+          <!-- Total Sales / Revenue -->
+          <div class="kpi-card kpi-sales">
+            <div class="kpi-top">
+              <span class="kpi-title">ยอดขายรวม (Total Sales)</span>
+              <div class="kpi-icon-box">💰</div>
+            </div>
+            <div class="kpi-value" id="kpi-revenue">฿0.00</div>
+            <div class="kpi-bottom">
+              <span class="kpi-badge-positive" id="kpi-today-sales">วันนี้: ฿0</span>
+              <span>จากบิลขายทั้งหมด</span>
+            </div>
+          </div>
+
+          <!-- Total Cost of Goods (COGS) -->
+          <div class="kpi-card kpi-cost">
+            <div class="kpi-top">
+              <span class="kpi-title">ต้นทุนสินค้ารวม (Total Cost)</span>
+              <div class="kpi-icon-box">📦</div>
+            </div>
+            <div class="kpi-value" id="kpi-cost">฿0.00</div>
+            <div class="kpi-bottom">
+              <span>ต้นทุนสินค้าที่ขายไป</span>
+            </div>
+          </div>
+
+          <!-- Net Profit -->
+          <div class="kpi-card kpi-profit">
+            <div class="kpi-top">
+              <span class="kpi-title">กำไรสุทธิ (Net Profit)</span>
+              <div class="kpi-icon-box">📈</div>
+            </div>
+            <div class="kpi-value" id="kpi-profit">฿0.00</div>
+            <div class="kpi-bottom">
+              <span class="kpi-badge-positive" id="kpi-profit-margin">อัตรากำไร 0.0%</span>
+              <span id="kpi-today-profit">วันนี้: ฿0</span>
+            </div>
+          </div>
+
+          <!-- Total Orders -->
+          <div class="kpi-card kpi-orders">
+            <div class="kpi-top">
+              <span class="kpi-title">จำนวนบิลขาย (Orders)</span>
+              <div class="kpi-icon-box">🧾</div>
+            </div>
+            <div class="kpi-value" id="kpi-orders-count">0</div>
+            <div class="kpi-bottom">
+              <span id="kpi-today-orders">วันนี้ 0 รายการ</span>
+            </div>
+          </div>
+
+          <!-- Inventory Alerts -->
+          <div class="kpi-card kpi-stock-alert">
+            <div class="kpi-top">
+              <span class="kpi-title">สินค้าต้องเติมสต็อก (Low Stock)</span>
+              <div class="kpi-icon-box">⚠️</div>
+            </div>
+            <div class="kpi-value" id="kpi-low-stock-count" style="color: var(--danger);">0</div>
+            <div class="kpi-bottom">
+              <span>จำนวนสินค้าสต็อกต่ำกว่าเกณฑ์</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 2 Columns: Sales/Cost/Profit Chart + Top Selling Products -->
+        <div class="dashboard-grid-2col">
+          
+          <!-- Sales vs Cost vs Profit Visual Bar Chart -->
+          <div class="dash-panel">
+            <div class="dash-panel-header">
+              <h3>📈 ยอดขาย vs ต้นทุน vs กำไร 7 วันล่าสุด</h3>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-dot sales"></span> ยอดขาย</span>
+                <span class="legend-item"><span class="legend-dot cost"></span> ต้นทุน</span>
+                <span class="legend-item"><span class="legend-dot profit"></span> กำไร</span>
+              </div>
+            </div>
+            <div class="chart-container">
+              <div class="bar-chart-visual" id="dash-chart-bars">
+                <!-- Rendered dynamically by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Top Selling Products -->
+          <div class="dash-panel">
+            <div class="dash-panel-header">
+              <h3>🏆 5 อันดับสินค้าขายดีที่สุด</h3>
+              <span style="font-size: 0.8rem; color: var(--text-muted);">เรียงตามจำนวนที่ขาย</span>
+            </div>
+            <div class="top-products-list" id="dash-top-products">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Recent Sales Summary Table -->
+        <div class="dash-panel">
+          <div class="dash-panel-header">
+            <h3>🧾 ประวัติการขาย 10 บิลล่าสุด</h3>
+            <button class="btn-icon-action" onclick="switchTab('history')">ดูทั้งหมด ➔</button>
+          </div>
+          <table class="recent-orders-table">
+            <thead>
+              <tr>
+                <th>เลขที่บิล</th>
+                <th>วันเวลา</th>
+                <th>วิธีชำระ</th>
+                <th>ยอดขาย (฿)</th>
+                <th>ต้นทุน (฿)</th>
+                <th>กำไร (฿)</th>
+                <th>การจัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="dash-recent-orders-tbody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ========================================================
+         TAB 3: INVENTORY & STOCK MANAGEMENT
+         ======================================================== -->
+    <section class="tab-view" id="view-inventory">
+      <div class="inventory-layout">
+        
+        <div class="inventory-top-actions">
+          <div class="inventory-search-group">
+            <div class="search-input-wrapper">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="inventory-search-input" class="search-input" placeholder="ค้นหารายการสต็อกสินค้า (ชื่อ, รหัส, หมวดหมู่)...">
+            </div>
+            <select id="inventory-status-filter" class="form-select" style="width: auto;" onchange="loadInventoryData()">
+              <option value="all">สถานะสต็อกทั้งหมด</option>
+              <option value="low">🟡 ใกล้หมดสต็อก</option>
+              <option value="out">🔴 หมดสต็อก</option>
+              <option value="instock">🟢 พร้อมขาย</option>
+            </select>
+          </div>
+
+          <div style="display: flex; gap: 0.6rem;">
+            <button class="btn-icon-action" onclick="loadInventoryData()">
+              🔄 รีเฟรชสต็อก
+            </button>
+            <button class="btn-add-primary" onclick="openAddProductModal()">
+              ➕ เพิ่มสินค้าใหม่
+            </button>
+          </div>
+        </div>
+
+        <!-- Inventory Stock Table Card -->
+        <div class="stock-table-card">
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th>รหัสสินค้า</th>
+                <th>ข้อมูลสินค้า</th>
+                <th>หมวดหมู่</th>
+                <th>ราคาทุน (Cost)</th>
+                <th>ราคาขาย (Price)</th>
+                <th>กำไรต่อชิ้น (Margin)</th>
+                <th>จำนวนคงเหลือ</th>
+                <th>สถานะสต็อก</th>
+                <th style="text-align: center;">การจัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-tbody">
+              <!-- Rendered dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+
+    <!-- ========================================================
+         TAB 4: SALES HISTORY & RECEIPTS
+         ======================================================== -->
+    <section class="tab-view" id="view-history">
+      <div class="inventory-layout">
+        
+        <div class="inventory-top-actions">
+          <div>
+            <h2 style="font-size: 1.3rem; font-weight: 700; color: var(--secondary);">🧾 ประวัติบิลขายทั้งหมด</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">สามารถตรวจสอบรายละเอียดบิล พิมพ์ใบเสร็จย้อนหลัง หรือดูต้นทุนและกำไรของแต่ละบิล</p>
+          </div>
+          <button class="btn-icon-action" onclick="loadSalesHistory()">
+            🔄 รีเฟรชประวัติ
+          </button>
+        </div>
+
+        <div class="stock-table-card">
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th>เลขที่บิล (Order No.)</th>
+                <th>วันเวลาทำรายการ</th>
+                <th>วิธีชำระเงิน</th>
+                <th>ยอดขายรวม (฿)</th>
+                <th>ต้นทุนสินค้ารวม (฿)</th>
+                <th>กำไรสุทธิ (฿)</th>
+                <th>% Margin</th>
+                <th style="text-align: center;">ดูใบเสร็จ</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-tbody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- ========================================================
+       MODAL 1: ADD & EDIT PRODUCT
+       ======================================================== -->
+  <div class="modal-overlay" id="modal-product">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 id="modal-product-title">➕ เพิ่มรายการสินค้าใหม่</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-product')">✕</button>
+      </div>
+
+      <form id="product-form" onsubmit="handleSaveProduct(event)">
+        <input type="hidden" id="prod-id" value="">
+
+        <div class="modal-body">
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label">ชื่อสินค้า <span class="req">*</span></label>
+              <input type="text" id="prod-name" class="form-input" placeholder="เช่น มะเขือเทศออร์แกนิค 500g" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">หมวดหมู่สินค้า <span class="req">*</span></label>
+              <select id="prod-category" class="form-select" required>
+                <option value="ผักอินทรีย์">ผักอินทรีย์</option>
+                <option value="ผลไม้ปลอดสาร">ผลไม้ปลอดสาร</option>
+                <option value="เครื่องดื่ม & สุขภาพ">เครื่องดื่ม & สุขภาพ</option>
+                <option value="ไข่และผลิตภัณฑ์นม">ไข่และผลิตภัณฑ์นม</option>
+                <option value="ธัญพืช & ข้าว">ธัญพืช & ข้าว</option>
+                <option value="สินค้าแปรรูป">สินค้าแปรรูป</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label">รหัสสินค้า / Barcode</label>
+              <div style="display: flex; gap: 0.4rem;">
+                <input type="text" id="prod-code" class="form-input" placeholder="ORG-XXXX">
+                <button type="button" class="btn-icon-action" onclick="generateAutoBarcode()" title="สุ่มรหัส">🎲 สุ่ม</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">จุดเตือนสต็อกต่ำ (Min Stock)</label>
+              <input type="number" id="prod-min-stock" class="form-input" value="10" min="1">
+            </div>
+          </div>
+
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label">ราคาทุน (Cost Price - ฿) <span class="req">*</span></label>
+              <input type="number" id="prod-cost" class="form-input" step="0.5" placeholder="0.00" oninput="updateProfitPreview()" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">ราคาขาย (Selling Price - ฿) <span class="req">*</span></label>
+              <input type="number" id="prod-price" class="form-input" step="0.5" placeholder="0.00" oninput="updateProfitPreview()" required>
+            </div>
+          </div>
+
+          <!-- Expected Profit Preview Banner -->
+          <div class="profit-preview-box" id="profit-preview-box">
+            <span>💡 กำไรต่อชิ้นคาดการณ์:</span>
+            <span id="preview-profit-text">฿0.00 (0%)</span>
+          </div>
+
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label">จำนวนสต็อกเริ่มต้น <span class="req">*</span></label>
+              <input type="number" id="prod-stock" class="form-input" value="50" min="0" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">รูปภาพสินค้า (Image URL)</label>
+              <input type="url" id="prod-image" class="form-input" placeholder="https://...">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">คำอธิบายสินค้า</label>
+            <textarea id="prod-desc" class="form-textarea" rows="2" placeholder="รายละเอียด แหล่งเพาะปลูก จุดเด่น..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-icon-action" onclick="closeModal('modal-product')">ยกเลิก</button>
+          <button type="submit" class="btn-add-primary">💾 บันทึกสินค้า</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ========================================================
+       MODAL 2: CHECKOUT & PAYMENT
+       ======================================================== -->
+  <div class="modal-overlay" id="modal-checkout">
+    <div class="modal-container" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3>💵 ชำระเงินค่าสินค้า</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-checkout')">✕</button>
+      </div>
+
+      <div class="modal-body">
+        
+        <!-- Total Payable Banner -->
+        <div style="background: var(--primary-subtle); padding: 1rem 1.25rem; border-radius: var(--radius-lg); text-align: center; border: 1.5px solid var(--primary-light);">
+          <div style="font-size: 0.85rem; font-weight: 600; color: var(--primary-hover);">ยอดเงินที่ต้องชำระทั้งสิ้น</div>
+          <div style="font-family: 'Outfit', sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--primary);" id="checkout-display-total">฿0.00</div>
+        </div>
+
+        <!-- Payment Method Tabs -->
+        <div class="form-group">
+          <label class="form-label">เลือกวิธีชำระเงิน</label>
+          <div class="payment-tabs">
+            <button type="button" class="payment-tab-btn active" data-pmethod="cash" onclick="selectPaymentMethod('cash')">
+              <span style="font-size: 1.3rem;">💵</span>
+              <span>เงินสด</span>
+            </button>
+            <button type="button" class="payment-tab-btn" data-pmethod="promptpay" onclick="selectPaymentMethod('promptpay')">
+              <span style="font-size: 1.3rem;">📱</span>
+              <span>PromptPay QR</span>
+            </button>
+            <button type="button" class="payment-tab-btn" data-pmethod="transfer" onclick="selectPaymentMethod('transfer')">
+              <span style="font-size: 1.3rem;">💳</span>
+              <span>โอนเงิน / บัตร</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cash Payment Section -->
+        <div id="payment-cash-section">
+          <div class="form-group">
+            <label class="form-label">จำนวนเงินที่รับมา (฿)</label>
+            <input type="number" id="cash-received-input" class="form-input" style="font-size: 1.25rem; font-weight: 700;" placeholder="0.00" oninput="calculateCashChange()">
+            
+            <div class="quick-cash-grid">
+              <button type="button" class="quick-cash-btn" onclick="setCashExact()">พอดี</button>
+              <button type="button" class="quick-cash-btn" onclick="addCashReceived(50)">฿50</button>
+              <button type="button" class="quick-cash-btn" onclick="addCashReceived(100)">฿100</button>
+              <button type="button" class="quick-cash-btn" onclick="addCashReceived(500)">฿500</button>
+              <button type="button" class="quick-cash-btn" onclick="addCashReceived(1000)">฿1,000</button>
+            </div>
+          </div>
+
+          <div style="background: #f8faf9; padding: 0.85rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; margin-top: 0.6rem;">
+            <span style="font-weight: 600; color: var(--text-muted);">เงินทอน (Change):</span>
+            <span style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 800; color: var(--accent);" id="cash-change-display">฿0.00</span>
+          </div>
+        </div>
+
+        <!-- PromptPay QR Code Section -->
+        <div id="payment-promptpay-section" style="display: none;">
+          <div class="qr-box-container">
+            <div style="font-weight: 700; color: #003764; display: flex; align-items: center; gap: 0.4rem;">
+              <span>🇹🇭 Thai QR Payment / PromptPay</span>
+            </div>
+            <!-- Dynamic PromptPay QR image -->
+            <img id="promptpay-qr-img" class="qr-code-img" alt="PromptPay QR Code" src="">
+            <div style="font-size: 0.82rem; color: var(--text-muted); text-align: center;">
+              สแกน QR เพื่อชำระยอด <strong id="qr-amount-text" style="color: var(--primary);">฿0.00</strong><br>
+              (พร้อมเพย์: 089-123-4567 BB Organic Store)
+            </div>
+          </div>
+        </div>
+
+        <!-- Transfer / Card Section -->
+        <div id="payment-transfer-section" style="display: none;">
+          <div style="background: #f8fafc; padding: 1.2rem; border-radius: var(--radius-md); border: 1px solid var(--border); text-align: center;">
+            <div style="font-size: 1.5rem; margin-bottom: 0.4rem;">🏦</div>
+            <div style="font-weight: 700; color: var(--secondary);">ธนาคารกสิกรไทย (KBANK)</div>
+            <div style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--primary); margin: 0.3rem 0;">123-4-56789-0</div>
+            <div style="font-size: 0.82rem; color: var(--text-muted);">ชื่อบัญชี: บจก. บีบี ออร์แกนิค สโตร์</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-icon-action" onclick="closeModal('modal-checkout')">ยกเลิก</button>
+        <button type="button" class="checkout-action-btn" style="margin-top: 0; padding: 0.7rem 1.5rem;" id="btn-confirm-payment" onclick="processCheckout()">
+          ✅ ยืนยันการชำระเงิน
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ========================================================
+       MODAL 3: RECEIPT & PRINT
+       ======================================================== -->
+  <div class="modal-overlay" id="modal-receipt">
+    <div class="modal-container" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3>🧾 ใบเสร็จรับเงิน (Receipt)</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-receipt')">✕</button>
+      </div>
+
+      <div class="modal-body" style="background: #f1f5f9;">
+        <div class="receipt-paper" id="printable-receipt">
+          <div class="receipt-center">
+            <h2 style="font-size: 1.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">BB ORGANIC STORE</h2>
+            <div>123 ถ.สุขุมวิท พระโขนง คลองเตย กทม. 10110</div>
+            <div>โทร: 02-123-4567 | เลขภาษี: 0105566000000</div>
+            <div class="receipt-divider"></div>
+            <div style="font-weight: 700;">ใบเสร็จรับเงิน / ใบกำกับภาษีอย่างย่อ</div>
+          </div>
+
+          <div style="margin-top: 0.5rem;">
+            <div class="receipt-row">
+              <span>เลขที่บิล:</span>
+              <strong id="rcpt-order-no">ORD-0000</strong>
+            </div>
+            <div class="receipt-row">
+              <span>วันที่:</span>
+              <span id="rcpt-date">--/--/----</span>
+            </div>
+            <div class="receipt-row">
+              <span>แคชเชียร์:</span>
+              <span>Admin (หน้าร้าน)</span>
+            </div>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Receipt Items -->
+          <div id="rcpt-items-list">
+            <!-- Items rendered by JS -->
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-row">
+            <span>ยอดรวมสินค้า:</span>
+            <span id="rcpt-subtotal">฿0.00</span>
+          </div>
+          <div class="receipt-row">
+            <span>ส่วนลด:</span>
+            <span id="rcpt-discount">฿0.00</span>
+          </div>
+          <div class="receipt-row">
+            <span>ภาษีมูลค่าเพิ่ม VAT:</span>
+            <span id="rcpt-vat">฿0.00</span>
+          </div>
+          <div class="receipt-row" style="font-size: 1.05rem; font-weight: 800; margin-top: 0.3rem;">
+            <span>ยอดชำระทั้งสิ้น:</span>
+            <span id="rcpt-grand-total">฿0.00</span>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-row">
+            <span>วิธีชำระ:</span>
+            <span id="rcpt-pmethod">เงินสด</span>
+          </div>
+          <div class="receipt-row" id="rcpt-cash-received-row">
+            <span>รับเงิน:</span>
+            <span id="rcpt-amount-received">฿0.00</span>
+          </div>
+          <div class="receipt-row" id="rcpt-cash-change-row">
+            <span>เงินทอน:</span>
+            <span id="rcpt-change">฿0.00</span>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-center" style="font-size: 0.78rem; color: #64748b;">
+            🌿 ขอบคุณที่ร่วมสนับสนุนเกษตรอินทรีย์ 🌿<br>
+            *** สินค้าเพื่อสุขภาพเพื่อคุณและโลก ***
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-icon-action" onclick="closeModal('modal-receipt')">ปิด</button>
+        <button type="button" class="btn-add-primary" onclick="window.print()">🖨️ พิมพ์ใบเสร็จ</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ========================================================
+       MODAL 4: ADJUST STOCK
+       ======================================================== -->
+  <div class="modal-overlay" id="modal-stock-adjust">
+    <div class="modal-container" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3>📦 ปรับปรุงยอดสต็อกสินค้า</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-stock-adjust')">✕</button>
+      </div>
+
+      <form id="stock-adjust-form" onsubmit="handleSaveStockAdjust(event)">
+        <input type="hidden" id="adj-product-id">
+
+        <div class="modal-body">
+          <div style="background: #f8fafc; padding: 0.85rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border);">
+            <div style="font-weight: 700; color: var(--secondary);" id="adj-product-name">ชื่อสินค้า</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+              รหัส: <strong id="adj-product-code">-</strong> | คงเหลือปัจจุบัน: <strong id="adj-product-current" style="color: var(--primary);">-</strong> ชิ้น
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">ประเภทการปรับยอด <span class="req">*</span></label>
+            <select id="adj-type" class="form-select" onchange="updateAdjustSign()">
+              <option value="in">➕ รับสินค้าเข้าคลัง (เพิ่มสต็อก)</option>
+              <option value="out">➖ ตัดจำหน่าย / สินค้าชำรุด (ลดสต็อก)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">จำนวนที่ต้องการปรับ (ชิ้น) <span class="req">*</span></label>
+            <input type="number" id="adj-qty" class="form-input" min="1" placeholder="ใส่จำนวน..." required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">เหตุผล / บันทึกเพิ่มเติม</label>
+            <input type="text" id="adj-note" class="form-input" placeholder="เช่น รับของจากสวนเชียงใหม่, ตรวจนับสต็อกประจำวัน...">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-icon-action" onclick="closeModal('modal-stock-adjust')">ยกเลิก</button>
+          <button type="submit" class="btn-add-primary">💾 บันทึกการปรับสต็อก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- App Core JavaScript Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
